@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="195" viewBox="0 0 450 195" role="img" aria-label="Yongrean's GitHub Stats. Grade A-. Total Stars Earned: 13, Total Commits (last year): 3.3k, Total PRs: 1.8k, Total Issues: 78, Contributed to (last year): 7">
+<rect x="0.5" y="0.5" width="449" height="194" rx="4.5" fill="#FFFFFF" stroke="#E4E2E2"/>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" font-weight="700" font-size="14" fill="#434D58">
+<text x="25" y="35" font-size="18" font-weight="600" fill="#2F80ED">Yongrean's GitHub Stats</text>
+<text x="25" y="68">Total Stars Earned:</text><text x="225" y="68">13</text>
+<text x="25" y="93">Total Commits (last year):</text><text x="225" y="93">3.3k</text>
+<text x="25" y="118">Total PRs:</text><text x="225" y="118">1.8k</text>
+<text x="25" y="143">Total Issues:</text><text x="225" y="143">78</text>
+<text x="25" y="168">Contributed to (last year):</text><text x="225" y="168">7</text>
+<text x="355" y="118" font-size="24" font-weight="800" text-anchor="middle">A-</text>
+</g>
+<g fill="none" stroke="#2F80ED" stroke-width="6" stroke-linecap="round">
+<circle cx="355" cy="110" r="40" stroke-opacity="0.2"/>
+<circle cx="355" cy="110" r="40" transform="rotate(-90 355 110)" stroke-dasharray="161.3 251.3"/>
+</g>
+</svg>
