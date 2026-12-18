@@ -13,6 +13,13 @@ I build [Klorn](https://klorn.ai), and I'm an MS Computer Science student at USC
 
 <img alt="My GitHub activity: contributions in the last year, pull requests merged, and pull requests merged into other people's projects" src="assets/stats.svg" width="100%">
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/rank-night.svg">
+    <img alt="Yongrean's GitHub stats: stars, commits, pull requests, issues, repositories contributed to, and an overall grade" src="assets/rank-day.svg" width="450">
+  </picture>
+</p>
+
 ## Klorn
 
 Open-source email app for teams on Gmail. It shows which customers are waiting on you today, and nothing an agent drafts goes out until you approve it.
