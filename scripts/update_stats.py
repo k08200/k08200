@@ -1,25 +1,26 @@
-"""Draws the stats cards in assets/ from the GitHub API. Standard library only.
+"""Draws the stats card in assets/ from the GitHub API. Standard library only.
 
 Run by .github/workflows/stats.yml. If the API fails, the script exits with an
 error and the last good cards stay in place.
 """
 import json
+import math
 import os
 import pathlib
 import urllib.request
 
 LOGIN = "k08200"
-ASSETS = pathlib.Path(__file__).resolve().parent.parent / "assets"
-FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+HERE = pathlib.Path(__file__).resolve().parent
+ASSETS = HERE.parent / "assets"
+FONT = json.loads((HERE / "glyphs.json").read_text(encoding="utf-8"))
+SUN_X, SUN_Y, RING = 1040, 196, 126
 QUERY = """
 query($login: String!, $elsewhere: String!) {
   user(login: $login) {
     contributionsCollection {
-      contributionCalendar { totalContributions }
       totalCommitContributions
       totalPullRequestReviewContributions
     }
-    merged: pullRequests(states: MERGED) { totalCount }
     pullRequests { totalCount }
     issues { totalCount }
     followers { totalCount }
@@ -50,10 +51,8 @@ def fetch(token):
     user = body["data"]["user"]
     activity = user["contributionsCollection"]
     return {
-        "contributions": activity["contributionCalendar"]["totalContributions"],
         "commits": activity["totalCommitContributions"],
         "reviews": activity["totalPullRequestReviewContributions"],
-        "merged": user["merged"]["totalCount"],
         "elsewhere": body["data"]["search"]["issueCount"],
         "prs": user["pullRequests"]["totalCount"],
         "issues": user["issues"]["totalCount"],
@@ -67,31 +66,6 @@ def compact(number):
     if number < 1000:
         return str(number)
     return f"{number // 100 / 10:.1f}".removesuffix(".0") + "k"
-
-
-def draw(contributions, merged, elsewhere):
-    tiles = [
-        (compact(contributions), "contributions in the last year"),
-        (compact(merged), "pull requests merged"),
-        (compact(elsewhere), "merged into other projects"),
-    ]
-    label = ", ".join(f"{value} {text}" for value, text in tiles)
-    parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 200" role="img" aria-label="{label}">',
-        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0.35">'
-        '<stop offset="0" stop-color="#33256F"/><stop offset="0.55" stop-color="#7B3A8C"/>'
-        '<stop offset="1" stop-color="#B8406F"/></linearGradient></defs>',
-        '<rect width="1280" height="200" rx="24" fill="url(#g)"/>',
-        f'<g font-family="{FONT}" fill="#fff" text-anchor="middle">',
-    ]
-    for index, (value, text) in enumerate(tiles):
-        x = 213 + index * 427
-        parts.append(f'<text x="{x}" y="108" font-size="72" font-weight="800">{value}</text>')
-        parts.append(f'<text x="{x}" y="152" font-size="23" font-weight="500">{text}</text>')
-    parts.append("</g>")
-    parts += [f'<path d="M{x} 54v92" stroke="#fff" stroke-opacity="0.3" stroke-width="2"/>' for x in (427, 853)]
-    parts.append("</svg>\n")
-    return "\n".join(parts)
 
 
 def rank(stats):
@@ -114,46 +88,49 @@ def rank(stats):
     return next((grade for limit, grade in steps if 100 - score <= limit), "C"), score
 
 
-def draw_rank(stats, colors):
-    background, border, title, text = colors
-    rows = [
-        ("Total Stars Earned:", stats["stars"]),
-        ("Total Commits (last year):", stats["commits"]),
-        ("Total PRs:", stats["prs"]),
-        ("Total Issues:", stats["issues"]),
-        ("Contributed to (last year):", stats["contributed"]),
-    ]
+def write(text, x, y, size, color, centered=False):
+    """Text as shapes, so the card looks the same on every computer."""
+    scale = size / FONT["unitsPerEm"]
+    if centered:
+        x -= sum(FONT["glyphs"][letter][0] for letter in text) * size / 2
+    parts = []
+    for letter in text:
+        advance, path = FONT["glyphs"][letter]
+        parts.append(f'<path transform="translate({x:.1f} {y}) scale({scale:.5f} {-scale:.5f})" d="{path}"/>')
+        x += advance * size
+    return f'<g fill="{color}">{"".join(parts)}</g>'
+
+
+def draw(stats, template, ink, wing, fold):
     grade, score = rank(stats)
-    label = f"Yongrean's GitHub Stats. Grade {grade}. " + ", ".join(f"{name} {compact(value)}" for name, value in rows)
-    around = 2 * 3.14159 * 40
-    parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="450" height="195" viewBox="0 0 450 195" role="img" aria-label="{label}">',
-        f'<rect x="0.5" y="0.5" width="449" height="194" rx="4.5" fill="{background}" stroke="{border}"/>',
-        f'<g font-family="{FONT}" font-weight="700" font-size="14" fill="{text}">',
-        f'<text x="25" y="35" font-size="18" font-weight="600" fill="{title}">Yongrean\'s GitHub Stats</text>',
+    cells = [
+        (64, 152, stats["commits"], "commits last year"),
+        (400, 152, stats["prs"], "pull requests"),
+        (768, 152, stats["issues"], "issues"),
+        (64, 262, stats["elsewhere"], "merged into other projects"),
+        (400, 262, stats["contributed"], "repos contributed to last year"),
+        (768, 262, stats["stars"], "stars"),
     ]
-    for index, (name, value) in enumerate(rows):
-        y = 68 + index * 25
-        parts.append(f'<text x="25" y="{y}">{name}</text><text x="225" y="{y}">{compact(value)}</text>')
-    parts += [
-        f'<text x="355" y="118" font-size="24" font-weight="800" text-anchor="middle">{grade}</text>',
-        "</g>",
-        f'<g fill="none" stroke="{title}" stroke-width="6" stroke-linecap="round">',
-        '<circle cx="355" cy="110" r="40" stroke-opacity="0.2"/>',
-        f'<circle cx="355" cy="110" r="40" transform="rotate(-90 355 110)" stroke-dasharray="{around * score / 100:.1f} {around:.1f}"/>',
-        "</g>",
-        "</svg>\n",
-    ]
-    return "\n".join(parts)
+    shapes = [write(compact(value), x, y, 64, "#fff") for x, y, value, _ in cells]
+    shapes.append(write(grade, SUN_X, SUN_Y + 32, 90, ink, centered=True))
+    # The ring fills clockwise from the top, and the paper plane marks the score.
+    around = 2 * math.pi * RING
+    turn = 360 * score / 100
+    shapes.append(
+        f'<g transform="rotate(-90 {SUN_X} {SUN_Y})" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round">'
+        f'<circle cx="{SUN_X}" cy="{SUN_Y}" r="{RING}" stroke-opacity="0.28"/>'
+        f'<circle cx="{SUN_X}" cy="{SUN_Y}" r="{RING}" stroke-dasharray="{around * score / 100:.1f} {around:.1f}"/></g>'
+        f'<g transform="rotate({turn:.1f} {SUN_X} {SUN_Y}) translate({SUN_X + 8} {SUN_Y - RING}) scale(1.15)">'
+        f'<path d="M26 0L-20-15L-9 0Z" fill="#fff"/><path d="M26 0L-20 15L-9 0Z" fill="{wing}"/>'
+        f'<path d="M-9 0L-13 9L-3 4Z" fill="{fold}"/></g>'
+    )
+    label = f"GitHub grade {grade}. " + ", ".join(f"{compact(value)} {name}" for _, _, value, name in cells)
+    return template.replace("{{LABEL}}", label).replace("{{NUMBERS}}", "\n".join(shapes))
 
 
 if __name__ == "__main__":
     data = fetch(os.environ["GITHUB_TOKEN"])
-    cards = {
-        "stats.svg": draw(data["contributions"], data["merged"], data["elsewhere"]),
-        "rank-day.svg": draw_rank(data, ("#FFFFFF", "#E4E2E2", "#2F80ED", "#434D58")),
-        "rank-night.svg": draw_rank(data, ("#0D1117", "#30363D", "#58A6FF", "#C9D1D9")),
-    }
-    for name, card in cards.items():
-        (ASSETS / name).write_text(card, encoding="utf-8")
+    for time, *colors in (("day", "#5A2363", "#FFE3DC", "#E9AFAE"), ("night", "#1A2053", "#D7DDF6", "#A9B3DE")):
+        template = (HERE / f"card-{time}.svg").read_text(encoding="utf-8")
+        (ASSETS / f"rank-{time}.svg").write_text(draw(data, template, *colors), encoding="utf-8")
     print({**data, "rank": rank(data)})
