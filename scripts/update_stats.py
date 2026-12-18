@@ -132,5 +132,5 @@ if __name__ == "__main__":
     data = fetch(os.environ["GITHUB_TOKEN"])
     for time, *colors in (("day", "#5A2363", "#FFE3DC", "#E9AFAE"), ("night", "#1A2053", "#D7DDF6", "#A9B3DE")):
         template = (HERE / f"card-{time}.svg").read_text(encoding="utf-8")
-        (ASSETS / f"rank-{time}.svg").write_text(draw(data, template, *colors), encoding="utf-8")
+        (ASSETS / f"grade-{time}.svg").write_text(draw(data, template, *colors), encoding="utf-8")
     print({**data, "rank": rank(data)})

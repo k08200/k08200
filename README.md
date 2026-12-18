@@ -12,8 +12,8 @@ I build [Klorn](https://klorn.ai), and I'm an MS Computer Science student at USC
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/rank-night.svg">
-  <img alt="Yongrean's GitHub stats: commits, pull requests, issues, work merged into other projects, stars, and an overall grade" src="assets/rank-day.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/grade-night.svg">
+  <img alt="Yongrean's GitHub stats: commits, pull requests, issues, work merged into other projects, stars, and an overall grade" src="assets/grade-day.svg" width="100%">
 </picture>
 
 ## Klorn
